@@ -1,0 +1,128 @@
+const monthsEl = document.getElementById('months');
+const filledEl = document.getElementById('filled');
+const legend = document.getElementById('legend');
+const palette = document.getElementById('palette');
+const resetBtn = document.getElementById('resetBtn');
+
+const moods = [
+  { value: 14, label: 'Ахуенный день', class: 'mood-14' },
+  { value: 13, label: 'Отличный день', class: 'mood-13' },
+  { value: 12, label: 'Хороший день', class: 'mood-12' },
+  { value: 11, label: 'Весёлый день', class: 'mood-11' },
+  { value: 10, label: 'Обычный день', class: 'mood-10' },
+  { value: 9,  label: 'Скучный день', class: 'mood-9' },
+  { value: 8,  label: 'Грустный день', class: 'mood-8' },
+  { value: 7,  label: 'Спокойный день', class: 'mood-7' },
+  { value: 6,  label: 'Заебаный день', class: 'mood-6' },
+  { value: 5,  label: 'Тревожный день', class: 'mood-5' },
+  { value: 4,  label: 'Болезнь/плохое состояние', class: 'mood-4' },
+  { value: 3,  label: 'Ленивый день', class: 'mood-3' },
+  { value: 2,  label: 'Так себе день', class: 'mood-2' },
+  { value: 1,  label: 'Ужасный день', class: 'mood-1' },
+  { value: 0,  label: 'Романтический день', class: 'mood-0' },
+];
+
+const monthNames = [
+  'Янв.', 'Февр.', 'Март', 'Апр.', 'Май', 'Июн.',
+  'Июл.', 'Авг.', 'Сент.', 'Окт.', 'Нояб.', 'Дек.'
+];
+const weekdays = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
+
+const year = 2027;
+let data = JSON.parse(localStorage.getItem('moodData2027') || '{}');
+let currentMood = 10;
+
+moods.forEach((m) => {
+  const btn = document.createElement('button');
+  btn.className = m.class;
+  btn.title = m.label;
+  if (m.value === currentMood) btn.classList.add('active');
+  btn.onclick = () => {
+    currentMood = m.value;
+    document.querySelectorAll('#palette button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  };
+  palette.appendChild(btn);
+});
+
+function renderMonths() {
+  monthsEl.innerHTML = '';
+
+  for (let m = 0; m < 12; m++) {
+    const monthDiv = document.createElement('div');
+    monthDiv.className = 'month';
+
+    const title = document.createElement('div');
+    title.className = 'month-title';
+    title.textContent = monthNames[m];
+    monthDiv.appendChild(title);
+
+    const wd = document.createElement('div');
+    wd.className = 'weekdays';
+    weekdays.forEach(w => {
+      const s = document.createElement('span');
+      s.textContent = w;
+      wd.appendChild(s);
+    });
+    monthDiv.appendChild(wd);
+
+    const daysDiv = document.createElement('div');
+    daysDiv.className = 'days';
+
+    const daysInMonth = new Date(year, m + 1, 0).getDate();
+    const firstDay = new Date(year, m, 1).getDay();
+    const offset = (firstDay + 6) % 7;
+
+    for (let k = 0; k < offset; k++) {
+      const e = document.createElement('div');
+      e.className = 'day empty';
+      daysDiv.appendChild(e);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const el = document.createElement('div');
+      el.className = 'day';
+      const key = `${year}-${m}-${d}`;
+      if (data[key] !== undefined) el.classList.add(`mood-${data[key]}`);
+
+      el.addEventListener('click', () => {
+        data[key] = currentMood;
+        localStorage.setItem('moodData2027', JSON.stringify(data));
+        moods.forEach(x => el.classList.remove(x.class));
+        el.classList.add(`mood-${currentMood}`);
+        updateStats();
+      });
+
+      daysDiv.appendChild(el);
+    }
+
+    monthDiv.appendChild(daysDiv);
+    monthsEl.appendChild(monthDiv);
+  }
+
+  updateStats();
+}
+
+function updateStats() {
+  const keys = Object.keys(data);
+  filledEl.textContent = keys.length;
+
+  legend.innerHTML = '';
+  moods.forEach(m => {
+    const count = keys.filter(k => data[k] === m.value).length;
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-color ${m.class}"></div> ${m.label}: ${count}`;
+    legend.appendChild(item);
+  });
+}
+
+resetBtn.addEventListener('click', () => {
+  if (confirm('Точно сбросить все данные?')) {
+    data = {};
+    localStorage.removeItem('moodData2027');
+    renderMonths();
+  }
+});
+
+renderMonths();
